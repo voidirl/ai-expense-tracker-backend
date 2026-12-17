@@ -17,6 +17,10 @@ public class ExpenseService {
     }
 
     public Expense addExpense(Expense expense) {
+        // Ignore any client-supplied id: with GenerationType.IDENTITY a non-null
+        // id makes Hibernate merge instead of persist, which lets a crafted POST
+        // overwrite an existing row.
+        expense.setId(null);
         return expenseRepository.save(expense);
     }
 
@@ -40,6 +44,12 @@ public class ExpenseService {
     }
 
     public void deleteExpense(Long id) {
+        // deleteById throws EmptyResultDataAccessException when the row is
+        // missing, which the catch-all handler turns into a 500. Fail with the
+        // same 404 that getExpenseById uses instead.
+        if (!expenseRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Expense not found: " + id);
+        }
         expenseRepository.deleteById(id);
     }
     public List<Expense> getByCategory(String category) {
